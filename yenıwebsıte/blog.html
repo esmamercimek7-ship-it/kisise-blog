@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kişisel Blog | Yazılar</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <img src="mini.png" alt="Profil" class="sol-kose-foto">
+
+    <header>
+        <h1>Kişisel Blog</h1>
+        <nav>
+            <a href="index.html">Ana Sayfa</a>
+            <a href="blog.html" class="aktif">Yazılar</a>
+            <a href="resimler.html">Resimler</a>
+            <a href="contact.html">İletişim</a>
+        </nav>
+    </header>
+
+    <main>
+        <section id="yazilar" class="content-box">
+            <h2>Yeni Yazı Paneli</h2>
+            <time>İçerik Giriş Ekranı</time>
+
+            <div id="basari" class="success-message">Yazınız başarıyla kaydedildi!</div>
+
+            <form action="#basari" method="get">
+                <div class="form-group">
+                    <label for="baslikInput">Yazı Başlığı:</label>
+                    <input type="text" id="baslikInput" name="baslik" placeholder="Yazının başlığını girin..." required>
+                </div>
+
+                <div class="form-group">
+                    <label for="icerikInput">Yazı İçeriği:</label>
+                    <textarea id="icerikInput" name="icerik" rows="5" placeholder="Yazınızı buraya yazın..." required></textarea>
+                </div>
+
+                <button type="submit">Yayınla</button>
+            </form>
+        </section>
+    </main>
+
+</body>
+</html>
