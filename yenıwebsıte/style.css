@@ -139,3 +139,15 @@ button[type="submit"]:hover {
         padding: 20px;
     }
 }
+
+h3 {
+    color: #e8c872;
+    margin-top: 20px;   /* usttekı kutucukla mesafesını ayarlar*/
+    margin-bottom: 10px;  /* alttakı kutucukla mesafesını ayarlar*/
+}
+
+ul {
+    line-height: 1.8; /* satır yukseklıgı lıstedekı verılerın uzaklıgı*/ 
+    padding-left: 20px; /* kutunun solundan bosluk bırakır*/
+}
+
