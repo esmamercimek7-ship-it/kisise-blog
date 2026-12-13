@@ -8,7 +8,7 @@
 </head>
 <body>
 
-    <img src="mini.png" alt="Profil" class="sol-kose-foto">
+    <img src="mini.png" alt="Foto" class="sol-kose-foto">
 
     <header>
         <h1>Kişisel Blog</h1>
@@ -22,11 +22,82 @@
     </header>
 
     <main>
-        <section id="anasayfa" class="content-box">
+        <!-- 1. Bölüm: Karşılama Kutusu -->
+        <section class="content-box">
             <h2>Merhabalarrrr</h2>
-            <p>Kişisel bloguma hoş geldiniz.</p>
+            <p>Kişisel bloguma hoş geldiniz. Aşağıdaki alandan kendi düşüncelerinizi veya hikayenizi paylaşabilirsiniz.</p>
         </section>
+
+        <!-- 2. Bölüm: Ziyaretçi Paylaşım Formu -->
+        <section class="content-box">
+            <h2>Sen de Paylaş</h2>
+            <form id="paylasimFormu">
+                <div class="form-group">
+                    <label for="yazarAdi">Adınız veya Takma Adınız</label>
+                    <input type="text" id="yazarAdi" >
+                </div>
+
+                <div class="form-group">
+                    <label for="paylasimBaslik">Başlık</label>
+                    <input type="text" id="paylasimBaslik" >
+                </div>
+
+                <div class="form-group">
+                    <label for="paylasimMetni">Düşünceleriniz</label>
+                    <textarea id="paylasimMetni" rows="4" ></textarea>
+                </div>
+
+                <button type="submit">Paylaş</button>
+            </form>
+        </section>
+
+        <!-- 3. Bölüm: Paylaşılanların Listelendiği Alan -->
+        <div id="paylasimListesi">
+            <section class="content-box">
+                <h3>İlk Ziyaretçi Notu</h3>
+                <p>Buraya herkes kendi düşüncelerini bırakabilir</p>
+                <small>Paylaşan: Ziyaretçi</small>
+            </section>
+        </div>
     </main>
+
+    <script>
+        const paylasimFormu = document.getElementById("paylasimFormu");
+        const paylasimListesi = document.getElementById("paylasimListesi");
+
+        paylasimFormu.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            // Kutulardaki yazıları alıyoruz
+            const ad = document.getElementById("yazarAdi").value;
+            const baslik = document.getElementById("paylasimBaslik").value;
+            const metin = document.getElementById("paylasimMetni").value;
+
+            // Yeni bir <section class="content-box"> oluşturuyoruz
+            const yeniKutu = document.createElement("section");
+            yeniKutu.className = "content-box";
+
+            // İçine başlık, metin ve paylaşan kişiyi yerleştiriyoruz
+            const h3 = document.createElement("h3");
+            h3.textContent = baslik;
+
+            const p = document.createElement("p");
+            p.textContent = metin;
+
+            const small = document.createElement("small");
+            small.textContent = "Paylaşan: " + ad;
+
+            yeniKutu.appendChild(h3);
+            yeniKutu.appendChild(p);
+            yeniKutu.appendChild(small);
+
+            // Yeni kutuyu listenin en üstüne ekliyoruz
+            paylasimListesi.prepend(yeniKutu);
+
+            
+            paylasimFormu.reset();
+        });
+    </script>
 
 </body>
 </html>

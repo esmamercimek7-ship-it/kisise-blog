@@ -8,7 +8,7 @@
 </head>
 <body>
 
-    <img src="mini.png" alt="Profil" class="sol-kose-foto">
+    <img src="mini.png" alt="Foto" class="sol-kose-foto">
 
     <header>
         <h1>Kişisel Blog</h1>
@@ -22,29 +22,42 @@
     </header>
 
     <main>
-        <section id="iletisim" class="content-box" aria-labelledby="iletisim-baslik">
-            <h2 id="iletisim-baslik">İletişim</h2>
+        <section class="content-box">
+            <h2>İletişim</h2>
 
-            <form id="iletisimFormu" class="iletisim-form" action="#" method="post">
+            <div id="basari" class="success-message">Mesajınız başarıyla gönderildi!</div>
+
+            <form id="iletisimFormu">
                 <div class="form-group">
                     <label for="adInput">Ad Soyad</label>
-                    <input type="text" id="adInput" name="ad" placeholder="Adınız ve soyadınız" minlength="2" required>
+                    <input type="text" id="adInput" name="ad" >
                 </div>
 
                 <div class="form-group">
                     <label for="epostaInput">E-posta</label>
-                    <input type="email" id="epostaInput" name="eposta" placeholder="ornek@eposta.com" required>
+                    <input type="email" id="epostaInput" name="eposta" >
                 </div>
 
                 <div class="form-group">
                     <label for="mesajInput">Mesaj</label>
-                    <textarea id="mesajInput" name="mesaj" rows="5" placeholder="Mesajınızı buraya yazın..." minlength="10" required></textarea>
+                    <textarea id="mesajInput" name="mesaj" rows="5" ></textarea>
                 </div>
 
-                <button type="submit" class="btn-gonder">Mesaj Gönder</button>
+                <button type="submit">Mesaj Gönder</button>
             </form>
         </section>
     </main>
+
+    <script>
+        const form = document.getElementById("iletisimFormu");
+        const basariKutusu = document.getElementById("basari");
+
+        form.addEventListener("submit", function(event) {
+            event.preventDefault(); <!--varsayılanı durdur-->
+            basariKutusu.style.display = "block"; <!--none olarak varsayılan kutuyu block yaparak görünür-->
+            form.reset(); <!-- temizleyıp bos halıne cevırır-->
+        });
+    </script>
 
 </body>
 </html>

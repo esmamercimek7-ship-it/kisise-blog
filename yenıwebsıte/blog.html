@@ -8,7 +8,7 @@
 </head>
 <body>
 
-    <img src="mini.png" alt="Profil" class="sol-kose-foto">
+    <img src="mini.png" alt="Foto" class="sol-kose-foto">
 
     <header>
         <h1>Kişisel Blog</h1>
@@ -22,27 +22,112 @@
     </header>
 
     <main>
-        <section id="yazilar" class="content-box">
+        <section class="content-box">
             <h2>Yeni Yazı Paneli</h2>
-            <time>İçerik Giriş Ekranı</time>
 
             <div id="basari" class="success-message">Yazınız başarıyla kaydedildi!</div>
 
-            <form action="#basari" method="get">
+            <form id="yaziFormu"> 
                 <div class="form-group">
                     <label for="baslikInput">Yazı Başlığı:</label>
-                    <input type="text" id="baslikInput" name="baslik" placeholder="Yazının başlığını girin..." required>
+                    <input type="text" id="baslikInput" name="baslik" required>
                 </div>
 
                 <div class="form-group">
                     <label for="icerikInput">Yazı İçeriği:</label>
-                    <textarea id="icerikInput" name="icerik" rows="5" placeholder="Yazınızı buraya yazın..." required></textarea>
+                    <textarea id="icerikInput" name="icerik" rows="5" required></textarea>
                 </div>
 
                 <button type="submit">Yayınla</button>
             </form>
         </section>
+
+        <!-- 3 Sütunlu Yazılar Alanı -->
+        <div id="yazilarListesi" class="yazilar-grid">
+            <section class="content-box">
+                <h3>Web Geliştirme Günlüğü</h3>
+                <p>HTML ve CSS ile kendi blog sitemi sıfırdan kodluyorum. Her gün yeni bir özellik eklemek çok keyifli. Kutulara tıklandığında açılan okuma penceresini de projeye ekledim.</p>
+            </section>
+
+            <section class="content-box">
+                <h3>Kampüste Bir Gün</h3>
+                <p>Bugün derslerden sonra arkadaşlarla kütüphanede proje üzerine çalıştık ve bol bol kahve içtik. Akşama doğru kampüs manzarası eşliğinde notlarımızı toparladık.</p>
+            </section>
+
+            <section class="content-box">
+                <h3>Kitap Önerisi</h3>
+                <p>Son okuduğum romanın kurgusu beni çok etkiledi. Karakterlerin gelişimi ve olay örgüsü gerçekten sürükleyiciydi. Hafta sonu sakin kafayla okumak için harika bir seçim.</p>
+            </section>
+        </div>
     </main>
 
+    <!-- Tıklanınca Açılacak Okuma Penceresi -->
+    <div id="okumaModali" class="modal">
+        <div class="modal-icerik">
+            <span id="modalKapat" class="kapat-btn">&times;</span>
+            <h2 id="modalBaslik"></h2>
+            <p id="modalMetin"></p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById("yaziFormu");
+        const basariKutusu = document.getElementById("basari");
+        const yazilarListesi = document.getElementById("yazilarListesi");
+
+        // Okuma penceresi elemanları
+        const okumaModali = document.getElementById("okumaModali");
+        const modalBaslik = document.getElementById("modalBaslik");
+        const modalMetin = document.getElementById("modalMetin");
+        const modalKapat = document.getElementById("modalKapat");
+
+        // 1. Yeni yazı ekleme
+        form.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const baslik = document.getElementById("baslikInput").value;
+            const icerik = document.getElementById("icerikInput").value;
+
+            const yeniYazi = document.createElement("section");
+            yeniYazi.className = "content-box";
+
+            const h3 = document.createElement("h3");
+            h3.textContent = baslik;
+
+            const p = document.createElement("p");
+            p.textContent = icerik;
+
+            yeniYazi.appendChild(h3);
+            yeniYazi.appendChild(p);
+
+            yazilarListesi.prepend(yeniYazi);
+
+            basariKutusu.style.display = "block";
+            form.reset();
+        });
+
+        // 2. Herhangi bir yazı kutusuna tıklanınca pencereyi açma
+        yazilarListesi.addEventListener("click", function(event) {
+            const tiklananKutu = event.target.closest(".content-box");
+
+            if (tiklananKutu) {
+                modalBaslik.textContent = tiklananKutu.querySelector("h3").textContent;
+                modalMetin.textContent = tiklananKutu.querySelector("p").textContent;
+                okumaModali.style.display = "flex";
+            }
+        });
+
+        // 3. Çarpı (×) işaretine basınca kapatma
+        modalKapat.addEventListener("click", function() {
+            okumaModali.style.display = "none";
+        });
+
+        // 4. Pencerenin dışındaki koyu alana tıklayınca kapatma
+        okumaModali.addEventListener("click", function(event) {
+            if (event.target === okumaModali) {
+                okumaModali.style.display = "none";
+            }
+        });
+    </script>
 </body>
 </html>
