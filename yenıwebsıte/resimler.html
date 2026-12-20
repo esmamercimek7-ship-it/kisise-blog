@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kişisel Blog | Resimler</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <img src="mini.png" alt="Foto" class="sol-kose-foto">
+
+    <header>
+        <h1>Kişisel Blog</h1>
+        <nav>
+            <a href="index.html">Ana Sayfa</a>
+            <a href="blog.html">Yazılar</a>
+            <a href="resimler.html" class="aktif">Resimler</a>
+            <a href="contact.html">İletişim</a>
+            <a href="about.html">Hakkımda</a>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Üst Resim Ekleme Paneli -->
+        <section class="content-box">
+            <h2>Yeni Resim Ekle</h2>
+
+            <div id="basari" class="success-message">Resim kaydedildi!</div>
+
+            <form id="resimFormu">
+                <div class="form-group">
+                    <label for="resimInput">Resim Seç:</label>
+                    <input type="file" id="resimInput" accept="image/*" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="aciklamaInput">Açıklama:</label>
+                    <input type="text" id="aciklamaInput" placeholder="Fotoğraf için kısa bir açıklama" required>
+                </div>
+
+                <button type="submit">Ekle</button>
+            </form>
+        </section>
+
+        <!-- 3 Sütunlu Fotoğraf Galerisi -->
+        <section id="resimlerListesi" class="resimler-grid">
+            <figure class="resim-kart">
+                <img src="resim1.jpg" alt="Gün batımı">
+                <figcaption>Gün batımı manzarası</figcaption>
+            </figure>
+
+            <figure class="resim-kart">
+                <img src="resim2.jpg" alt="Kahve ve kitap">
+                <figcaption>Sakin bir kahve molası</figcaption>
+            </figure>
+
+            <figure class="resim-kart">
+                <img src="resim3.jpg" alt="Kampüs">
+                <figcaption>Kampüsten bir kare</figcaption>
+            </figure>
+        </section>
+    </main>
+
+    <!-- Fotoğrafa Tıklanınca Açılan Büyük Pencere -->
+    <div id="resimModali" class="modal">
+        <div class="modal-icerik modal-foto-kutu">
+            <span id="modalKapat" class="kapat-btn">&times;</span>
+            <img id="modalResim" src="" alt="" class="modal-resim">
+            <p id="modalAciklama" class="modal-aciklama"></p>
+        </div>
+    </div>
+
+    <script>
+        const resimFormu = document.getElementById("resimFormu");
+        const resimInput = document.getElementById("resimInput");
+        const aciklamaInput = document.getElementById("aciklamaInput");
+        const basariKutusu = document.getElementById("basari");
+        const resimlerListesi = document.getElementById("resimlerListesi");
+
+        const resimModali = document.getElementById("resimModali");
+        const modalResim = document.getElementById("modalResim");
+        const modalAciklama = document.getElementById("modalAciklama");
+        const modalKapat = document.getElementById("modalKapat");
+
+        // Daha önce kaydedilmiş resimleri hafızadan çek (yoksa boş liste başlat)
+        let kayitliResimler = JSON.parse(localStorage.getItem("resimlerim")) || [];
+
+        // Bir resim verisini HTML kartı olarak sayfaya ekleyen fonksiyon
+        function kartaEkle(veri) {
+            const kart = document.createElement("figure");
+            kart.className = "resim-kart";
+
+            const img = document.createElement("img");
+            img.src = veri.src;
+            img.alt = veri.aciklama;
+
+            const figcaption = document.createElement("figcaption");
+            figcaption.textContent = veri.aciklama;
+
+            const silBtn = document.createElement("button");
+            silBtn.type = "button";
+            silBtn.className = "sil-btn";
+            silBtn.textContent = "Sil";
+
+            // Sil butonuna basılınca hem hafızadan hem sayfadan kaldır
+            silBtn.addEventListener("click", function() {
+                kayitliResimler = kayitliResimler.filter(function(item) {
+                    return item.id !== veri.id;
+                });
+                localStorage.setItem("resimlerim", JSON.stringify(kayitliResimler));
+                kart.remove();
+            });
+
+            kart.appendChild(img);
+            kart.appendChild(figcaption);
+            kart.appendChild(silBtn);
+
+            resimlerListesi.prepend(kart);
+        }
+
+        // 1. Sayfa açıldığında kayıtlı resimleri ekrana getir
+        kayitliResimler.forEach(function(veri) {
+            kartaEkle(veri);
+        });
+
+        // 2. Yeni resim eklendiğinde kaydet ve ekrana bas
+        resimFormu.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const dosya = resimInput.files[0];
+            if (!dosya) {
+                return;
+            }
+
+            const aciklama = aciklamaInput.value;
+            const okuyucu = new FileReader();
+
+            okuyucu.onload = function() {
+                const yeniKayit = {
+                    id: Date.now(),
+                    src: okuyucu.result,
+                    aciklama: aciklama
+                };
+
+                kayitliResimler.push(yeniKayit);
+
+                try {
+                    localStorage.setItem("resimlerim", JSON.stringify(kayitliResimler));
+                    kartaEkle(yeniKayit);
+                    basariKutusu.style.display = "block";
+                    resimFormu.reset();
+                } catch (hata) {
+                    kayitliResimler.pop();
+                    alert("Tarayıcı hafızası doldu! Daha küçük boyutlu bir resim seçin veya eski bir resmi silin.");
+                }
+            };
+
+            okuyucu.readAsDataURL(dosya);
+        });
+
+        // 3. Fotoğraf kartına tıklanınca büyük pencereyi aç
+        resimlerListesi.addEventListener("click", function(event) {
+            if (event.target.closest(".sil-btn")) {
+                return;
+            }
+
+            const tiklananKart = event.target.closest(".resim-kart");
+
+            if (tiklananKart) {
+                const img = tiklananKart.querySelector("img");
+                const aciklama = tiklananKart.querySelector("figcaption");
+
+                modalResim.src = img.src;
+                modalResim.alt = img.alt;
+                modalAciklama.textContent = aciklama ? aciklama.textContent : "";
+                resimModali.style.display = "flex";
+            }
+        });
+
+        // 4. Modal kapatma
+        modalKapat.addEventListener("click", function() {
+            resimModali.style.display = "none";
+        });
+
+        resimModali.addEventListener("click", function(event) {
+            if (event.target === resimModali) {
+                resimModali.style.display = "none";
+            }
+        });
+    </script>
+
+</body>
+</html>

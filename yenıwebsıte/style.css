@@ -133,3 +133,138 @@ ul {
     padding-left: 30px; /* kutunun solundan bosluk bırakır noktayla  beraber*/
 }
 
+@media (max-width: 600px) {
+    header {
+        flex-direction: column;
+        gap: 10px;
+    }
+    .content-box {
+        padding: 20px;
+    }
+    .yazilar-grid,
+    .resimler-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+
+.yazilar-grid .content-box {
+    padding: 20px;
+    cursor: pointer;
+}
+
+.yazilar-grid .content-box:hover {
+    border-color: #fff0c2;
+}
+
+/* Küçük kutularda yazının sadece ilk 3 satırını gösterir */
+.yazilar-grid .content-box p {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Okuma penceresi arka plan perdesi */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.75);
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    padding: 20px;
+}
+
+/* Okuma penceresi kutusu */
+.modal-icerik {
+    background-color: #1c0608;
+    border: 2px solid #e8c872;
+    border-radius: 15px;
+    padding: 30px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    position: relative;
+}
+
+.modal-icerik p {
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+/* Sağ üstteki × kapatma butonu */
+.kapat-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    font-size: 28px;
+    color: #e8c872;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.kapat-btn:hover {
+    color: #fff0c2;
+}
+/* Resimler sayfasındaki 3 sütunlu galeri */
+.resimler-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 25px;
+}
+
+.resim-kart {
+    margin: 0;
+    background-color: rgba(28, 6, 8, 0.8);
+    border: 1px solid #e8c872;
+    border-radius: 15px;
+    padding: 12px;
+    cursor: pointer;
+}
+
+.resim-kart:hover {
+    border-color: #fff0c2;
+}
+
+.resim-kart img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 10px;
+    display: block;
+}
+
+.resim-kart figcaption {
+    margin-top: 10px;
+    color: #e8c872;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Büyük açılan fotoğraf penceresi ek ayarları */
+.modal-foto-kutu {
+    max-width: 700px;
+    padding-top: 45px;
+}
+
+.modal-resim {
+    width: 100%;
+    max-height: 65vh;
+    object-fit: contain;
+    border-radius: 10px;
+    display: block;
+}
+
+.modal-aciklama {
+    margin: 12px 0 0 0;
+    color: #e8c872;
+    text-align: center;
+}
