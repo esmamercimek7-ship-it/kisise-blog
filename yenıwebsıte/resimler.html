@@ -22,7 +22,6 @@
     </header>
 
     <main>
-        <!-- Üst Resim Ekleme Paneli -->
         <section class="content-box">
             <h2>Yeni Resim Ekle</h2>
 
@@ -30,8 +29,13 @@
 
             <form id="resimFormu">
                 <div class="form-group">
-                    <label for="resimInput">Resim Seç:</label>
-                    <input type="file" id="resimInput" accept="image/*" required>
+                    <label for="yazarInput">Ekleyen Kişi:</label>
+                    <input type="text" id="yazarInput" placeholder="Örn: Esma" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="resimInput">Resim Seç (düzenlerken boş bırakabilirsin):</label>
+                    <input type="file" id="resimInput" accept="image/*">
                 </div>
 
                 <div class="form-group">
@@ -39,30 +43,23 @@
                     <input type="text" id="aciklamaInput" placeholder="Fotoğraf için kısa bir açıklama" required>
                 </div>
 
-                <button type="submit">Ekle</button>
+                <div class="form-butonlar">
+                    <button type="submit" id="kaydetBtn">Kaydet</button>
+                    <button type="button" id="iptalBtn" class="sil-btn" style="display: none;">İptal</button>
+                </div>
             </form>
         </section>
 
-        <!-- 3 Sütunlu Fotoğraf Galerisi -->
-        <section id="resimlerListesi" class="resimler-grid">
-            <figure class="resim-kart">
-                <img src="resim1.jpg" alt="Gün batımı">
-                <figcaption>Gün batımı manzarası</figcaption>
-            </figure>
+        <!-- Kişi filtresi aktifse görünür -->
+        <div id="filtreKutusu" class="filtre-bilgi" style="display: none;">
+            <span id="filtreMetni"></span>
+            <a href="resimler.html">Tümünü Göster</a>
+        </div>
 
-            <figure class="resim-kart">
-                <img src="resim2.jpg" alt="Kahve ve kitap">
-                <figcaption>Sakin bir kahve molası</figcaption>
-            </figure>
-
-            <figure class="resim-kart">
-                <img src="resim3.jpg" alt="Kampüs">
-                <figcaption>Kampüsten bir kare</figcaption>
-            </figure>
-        </section>
+        <section id="resimlerListesi" class="resimler-grid"></section>
     </main>
 
-    <!-- Fotoğrafa Tıklanınca Açılan Büyük Pencere -->
+    <!-- Büyük Resim Penceresi -->
     <div id="resimModali" class="modal">
         <div class="modal-icerik modal-foto-kutu">
             <span id="modalKapat" class="kapat-btn">&times;</span>
@@ -71,87 +68,279 @@
         </div>
     </div>
 
+    <input type="file" id="kartDosyaInput" accept="image/*" style="display: none;">
+
     <script>
         const resimFormu = document.getElementById("resimFormu");
+        const yazarInput = document.getElementById("yazarInput");
         const resimInput = document.getElementById("resimInput");
         const aciklamaInput = document.getElementById("aciklamaInput");
+        const kaydetBtn = document.getElementById("kaydetBtn");
+        const iptalBtn = document.getElementById("iptalBtn");
         const basariKutusu = document.getElementById("basari");
         const resimlerListesi = document.getElementById("resimlerListesi");
+        const kartDosyaInput = document.getElementById("kartDosyaInput");
+        const filtreKutusu = document.getElementById("filtreKutusu");
+        const filtreMetni = document.getElementById("filtreMetni");
 
         const resimModali = document.getElementById("resimModali");
         const modalResim = document.getElementById("modalResim");
         const modalAciklama = document.getElementById("modalAciklama");
         const modalKapat = document.getElementById("modalKapat");
 
-        // Daha önce kaydedilmiş resimleri hafızadan çek (yoksa boş liste başlat)
-        let kayitliResimler = JSON.parse(localStorage.getItem("resimlerim")) || [];
+        const params = new URLSearchParams(window.location.search);
+        const seciliKisi = params.get("kisi");
 
-        // Bir resim verisini HTML kartı olarak sayfaya ekleyen fonksiyon
-        function kartaEkle(veri) {
-            const kart = document.createElement("figure");
-            kart.className = "resim-kart";
+        let seciliKartId = null;
+        let duzenlenenId = null;
 
-            const img = document.createElement("img");
-            img.src = veri.src;
-            img.alt = veri.aciklama;
-
-            const figcaption = document.createElement("figcaption");
-            figcaption.textContent = veri.aciklama;
-
-            const silBtn = document.createElement("button");
-            silBtn.type = "button";
-            silBtn.className = "sil-btn";
-            silBtn.textContent = "Sil";
-
-            // Sil butonuna basılınca hem hafızadan hem sayfadan kaldır
-            silBtn.addEventListener("click", function() {
-                kayitliResimler = kayitliResimler.filter(function(item) {
-                    return item.id !== veri.id;
-                });
-                localStorage.setItem("resimlerim", JSON.stringify(kayitliResimler));
-                kart.remove();
-            });
-
-            kart.appendChild(img);
-            kart.appendChild(figcaption);
-            kart.appendChild(silBtn);
-
-            resimlerListesi.prepend(kart);
+        if (seciliKisi) {
+            filtreKutusu.style.display = "flex";
+            filtreMetni.textContent = seciliKisi + " kişisinin resimleri gösteriliyor.";
+            yazarInput.value = seciliKisi;
         }
 
-        // 1. Sayfa açıldığında kayıtlı resimleri ekrana getir
-        kayitliResimler.forEach(function(veri) {
-            kartaEkle(veri);
-        });
+        const hafizadaki = localStorage.getItem("resimlerim");
+        let kayitliResimler;
 
-        // 2. Yeni resim eklendiğinde kaydet ve ekrana bas
-        resimFormu.addEventListener("submit", function(event) {
-            event.preventDefault();
+        if (hafizadaki === null) {
+            kayitliResimler = [
+                { id: 1, yazar: "Esma", src: "resim1.jpg", aciklama: "Gün batımı manzarası" },
+                { id: 2, yazar: "Zeynep", src: "resim2.jpg", aciklama: "Sakin bir kahve molası" },
+                { id: 3, yazar: "Can", src: "resim3.jpg", aciklama: "Kampüsten bir kare" }
+            ];
+            localStorage.setItem("resimlerim", JSON.stringify(kayitliResimler));
+        } else {
+            kayitliResimler = JSON.parse(hafizadaki);
+        }
 
-            const dosya = resimInput.files[0];
-            if (!dosya) {
+        function duzenlemeSifirla() {
+            duzenlenenId = null;
+            resimFormu.reset();
+            if (seciliKisi) {
+                yazarInput.value = seciliKisi;
+            }
+            kaydetBtn.textContent = "Kaydet";
+            iptalBtn.style.display = "none";
+        }
+
+        function galeriyiCiz() {
+            resimlerListesi.innerHTML = "";
+
+            const gosterilecekler = seciliKisi
+                ? kayitliResimler.filter(function(item) { return item.yazar === seciliKisi; })
+                : kayitliResimler;
+
+            if (gosterilecekler.length === 0) {
+                const bos = document.createElement("div");
+                bos.className = "bos-bilgi";
+                bos.textContent = seciliKisi
+                    ? seciliKisi + " için henüz resim eklenmemiş."
+                    : "Henüz resim yok.";
+                resimlerListesi.appendChild(bos);
                 return;
             }
 
-            const aciklama = aciklamaInput.value;
-            const okuyucu = new FileReader();
+            gosterilecekler.forEach(function(veri) {
+                const kart = document.createElement("figure");
+                kart.className = "resim-kart";
 
+                const bosAlan = document.createElement("div");
+                bosAlan.className = "resim-yok";
+                bosAlan.textContent = "Henüz fotoğraf yok";
+                bosAlan.style.display = veri.src ? "none" : "flex";
+
+                const img = document.createElement("img");
+                img.alt = veri.aciklama;
+
+                if (veri.src) {
+                    img.src = veri.src;
+                    img.style.display = "block";
+                    img.onerror = function() {
+                        img.style.display = "none";
+                        bosAlan.style.display = "flex";
+                    };
+                } else {
+                    img.style.display = "none";
+                }
+
+                const figcaption = document.createElement("figcaption");
+                figcaption.textContent = veri.aciklama;
+
+                const yazarEtiketi = document.createElement("small");
+                yazarEtiketi.className = "kart-yazar";
+                yazarEtiketi.textContent = "Ekleyen: " + (veri.yazar || "Belirtilmedi");
+
+                const butonlar = document.createElement("div");
+                butonlar.className = "kart-butonlar";
+
+                const fotoBtn = document.createElement("button");
+                fotoBtn.type = "button";
+                fotoBtn.className = "sil-btn";
+                fotoBtn.textContent = "Foto Seç";
+                fotoBtn.addEventListener("click", function() {
+                    seciliKartId = veri.id;
+                    kartDosyaInput.click();
+                });
+
+                const duzenleBtn = document.createElement("button");
+                duzenleBtn.type = "button";
+                duzenleBtn.className = "sil-btn";
+                duzenleBtn.textContent = "Düzenle";
+                duzenleBtn.addEventListener("click", function() {
+                    duzenlenenId = veri.id;
+                    yazarInput.value = veri.yazar || "";
+                    aciklamaInput.value = veri.aciklama;
+                    kaydetBtn.textContent = "Değişiklikleri Kaydet";
+                    iptalBtn.style.display = "inline-block";
+                    resimFormu.scrollIntoView({ behavior: "smooth" });
+                });
+
+                const silBtn = document.createElement("button");
+                silBtn.type = "button";
+                silBtn.className = "sil-btn";
+                silBtn.textContent = "Sil";
+                silBtn.addEventListener("click", function() {
+                    kayitliResimler = kayitliResimler.filter(function(item) {
+                        return item.id !== veri.id;
+                    });
+                    localStorage.setItem("resimlerim", JSON.stringify(kayitliResimler));
+
+                    if (duzenlenenId === veri.id) {
+                        duzenlemeSifirla();
+                    }
+                    galeriyiCiz();
+                });
+
+                butonlar.appendChild(fotoBtn);
+                butonlar.appendChild(duzenleBtn);
+                butonlar.appendChild(silBtn);
+
+                kart.appendChild(img);
+                kart.appendChild(bosAlan);
+                kart.appendChild(figcaption);
+                kart.appendChild(yazarEtiketi);
+                kart.appendChild(butonlar);
+
+                resimlerListesi.appendChild(kart);
+            });
+        }
+
+        galeriyiCiz();
+
+        // Karta hızlı foto ekle / değiştir
+        kartDosyaInput.addEventListener("change", function() {
+            const dosya = kartDosyaInput.files[0];
+            if (!dosya || seciliKartId === null) {
+                return;
+            }
+
+            const hedefKart = kayitliResimler.find(function(item) {
+                return item.id === seciliKartId;
+            });
+            if (!hedefKart) {
+                return;
+            }
+
+            const okuyucu = new FileReader();
+            okuyucu.onload = function() {
+                const eskiSrc = hedefKart.src;
+                hedefKart.src = okuyucu.result;
+
+                try {
+                    localStorage.setItem("resimlerim", JSON.stringify(kayitliResimler));
+                    galeriyiCiz();
+                } catch (hata) {
+                    hedefKart.src = eskiSrc;
+                    alert("Tarayıcı hafızası doldu! Daha küçük boyutlu bir resim seçin.");
+                }
+            };
+
+            okuyucu.readAsDataURL(dosya);
+            kartDosyaInput.value = "";
+        });
+
+        // Yeni resim kaydet / mevcut resmi düzenle
+        resimFormu.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const yazar = yazarInput.value.trim();
+            const aciklama = aciklamaInput.value.trim();
+            const dosya = resimInput.files[0];
+
+            if (!yazar || !aciklama) {
+                return;
+            }
+
+            if (duzenlenenId !== null) {
+                const hedef = kayitliResimler.find(function(item) {
+                    return item.id === duzenlenenId;
+                });
+                if (!hedef) {
+                    return;
+                }
+
+                if (dosya) {
+                    const okuyucu = new FileReader();
+                    okuyucu.onload = function() {
+                        const eskiSrc = hedef.src;
+                        const eskiYazar = hedef.yazar;
+                        const eskiAciklama = hedef.aciklama;
+
+                        hedef.yazar = yazar;
+                        hedef.aciklama = aciklama;
+                        hedef.src = okuyucu.result;
+
+                        try {
+                            localStorage.setItem("resimlerim", JSON.stringify(kayitliResimler));
+                            galeriyiCiz();
+                            duzenlemeSifirla();
+                            basariKutusu.textContent = "Resim güncellendi ve kaydedildi!";
+                            basariKutusu.style.display = "block";
+                        } catch (hata) {
+                            hedef.src = eskiSrc;
+                            hedef.yazar = eskiYazar;
+                            hedef.aciklama = eskiAciklama;
+                            alert("Tarayıcı hafızası doldu! Daha küçük boyutlu bir resim seçin.");
+                        }
+                    };
+                    okuyucu.readAsDataURL(dosya);
+                } else {
+                    hedef.yazar = yazar;
+                    hedef.aciklama = aciklama;
+                    localStorage.setItem("resimlerim", JSON.stringify(kayitliResimler));
+                    galeriyiCiz();
+                    duzenlemeSifirla();
+                    basariKutusu.textContent = "Bilgiler güncellendi ve kaydedildi!";
+                    basariKutusu.style.display = "block";
+                }
+                return;
+            }
+
+            if (!dosya) {
+                alert("Lütfen bir resim seçin.");
+                return;
+            }
+
+            const okuyucu = new FileReader();
             okuyucu.onload = function() {
                 const yeniKayit = {
                     id: Date.now(),
+                    yazar: yazar,
                     src: okuyucu.result,
                     aciklama: aciklama
                 };
 
-                kayitliResimler.push(yeniKayit);
+                kayitliResimler.unshift(yeniKayit);
 
                 try {
                     localStorage.setItem("resimlerim", JSON.stringify(kayitliResimler));
-                    kartaEkle(yeniKayit);
+                    galeriyiCiz();
+                    duzenlemeSifirla();
+                    basariKutusu.textContent = "Resim kaydedildi!";
                     basariKutusu.style.display = "block";
-                    resimFormu.reset();
                 } catch (hata) {
-                    kayitliResimler.pop();
+                    kayitliResimler.shift();
                     alert("Tarayıcı hafızası doldu! Daha küçük boyutlu bir resim seçin veya eski bir resmi silin.");
                 }
             };
@@ -159,26 +348,33 @@
             okuyucu.readAsDataURL(dosya);
         });
 
-        // 3. Fotoğraf kartına tıklanınca büyük pencereyi aç
+        iptalBtn.addEventListener("click", function() {
+            duzenlemeSifirla();
+        });
+
         resimlerListesi.addEventListener("click", function(event) {
-            if (event.target.closest(".sil-btn")) {
+            if (event.target.closest("button")) {
                 return;
             }
 
             const tiklananKart = event.target.closest(".resim-kart");
-
-            if (tiklananKart) {
-                const img = tiklananKart.querySelector("img");
-                const aciklama = tiklananKart.querySelector("figcaption");
-
-                modalResim.src = img.src;
-                modalResim.alt = img.alt;
-                modalAciklama.textContent = aciklama ? aciklama.textContent : "";
-                resimModali.style.display = "flex";
+            if (!tiklananKart) {
+                return;
             }
+
+            const img = tiklananKart.querySelector("img");
+            if (!img || img.style.display === "none") {
+                return;
+            }
+
+            const aciklama = tiklananKart.querySelector("figcaption");
+            const yazar = tiklananKart.querySelector(".kart-yazar");
+            modalResim.src = img.src;
+            modalResim.alt = img.alt;
+            modalAciklama.textContent = aciklama.textContent + " — " + yazar.textContent;
+            resimModali.style.display = "flex";
         });
 
-        // 4. Modal kapatma
         modalKapat.addEventListener("click", function() {
             resimModali.style.display = "none";
         });

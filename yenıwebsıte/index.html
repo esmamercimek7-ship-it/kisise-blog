@@ -22,80 +22,240 @@
     </header>
 
     <main>
-        <!-- 1. Bölüm: Karşılama Kutusu -->
+        <!-- Karşılama Kutusu -->
         <section class="content-box">
             <h2>Merhabalarrrr</h2>
-            <p>Kişisel bloguma hoş geldiniz. Aşağıdaki alandan kendi düşüncelerinizi veya hikayenizi paylaşabilirsiniz.</p>
+            <p>Aşağıdaki kişilerden birinin kutucuğuna tıklayarak yazılarına veya resimlerine gidebilirsin.</p>
         </section>
 
-        <!-- 2. Bölüm: Ziyaretçi Paylaşım Formu -->
+        <!-- Kişi Ekleme / Düzenleme Formu -->
         <section class="content-box">
-            <h2>Sen de Paylaş</h2>
-            <form id="paylasimFormu">
+            <h2>Sen de Kendini Paylaş</h2>
+
+            <div id="basari" class="success-message">Kaydedildi!</div>
+
+            <form id="kisiFormu">
                 <div class="form-group">
-                    <label for="yazarAdi">Adınız veya Takma Adınız</label>
-                    <input type="text" id="yazarAdi" >
+                    <label for="kisiAdi">Adın veya Takma Adın</label>
+                    <input type="text" id="kisiAdi" placeholder="Örn: Esma" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="paylasimBaslik">Başlık</label>
-                    <input type="text" id="paylasimBaslik" >
+                    <label for="kisiBio">Kısa Tanıtım</label>
+                    <textarea id="kisiBio" rows="3" placeholder="Kendinden kısaca bahset..." required></textarea>
                 </div>
 
-                <div class="form-group">
-                    <label for="paylasimMetni">Düşünceleriniz</label>
-                    <textarea id="paylasimMetni" rows="4" ></textarea>
+                <div class="form-butonlar">
+                    <button type="submit" id="kaydetBtn">Kaydet</button>
+                    <button type="button" id="iptalBtn" class="sil-btn" style="display: none;">İptal</button>
                 </div>
-
-                <button type="submit">Paylaş</button>
             </form>
         </section>
 
-        <!-- 3. Bölüm: Paylaşılanların Listelendiği Alan -->
-        <div id="paylasimListesi">
-            <section class="content-box">
-                <h3>İlk Ziyaretçi Notu</h3>
-                <p>Buraya herkes kendi düşüncelerini bırakabilir</p>
-                <small>Paylaşan: Ziyaretçi</small>
-            </section>
-        </div>
+        <!-- Kendini Paylaşan Kişiler (3 Sütun) -->
+        <section id="kisilerListesi" class="kisiler-grid"></section>
     </main>
 
-    <script>
-        const paylasimFormu = document.getElementById("paylasimFormu");
-        const paylasimListesi = document.getElementById("paylasimListesi");
+    <!-- Kişi Kutucuğuna Tıklanınca Açılan Yazılar / Resimler Penceresi -->
+    <div id="secimModali" class="modal">
+        <div class="modal-icerik">
+            <span id="modalKapat" class="kapat-btn">&times;</span>
+            <h2 id="modalKisiAdi"></h2>
+            <p id="modalKisiBio"></p>
 
-        paylasimFormu.addEventListener("submit", function(event) {
+            <div class="secim-kutulari">
+                <a id="yaziLinki" href="blog.html" class="secim-kutu">
+                    <h3>Yazılar</h3>
+                    <p>Yazılarını görüntüle</p>
+                </a>
+                <a id="resimLinki" href="resimler.html" class="secim-kutu">
+                    <h3>Resimler</h3>
+                    <p>Resimlerini görüntüle</p>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const kisiFormu = document.getElementById("kisiFormu");
+        const kisiAdi = document.getElementById("kisiAdi");
+        const kisiBio = document.getElementById("kisiBio");
+        const kaydetBtn = document.getElementById("kaydetBtn");
+        const iptalBtn = document.getElementById("iptalBtn");
+        const basariKutusu = document.getElementById("basari");
+        const kisilerListesi = document.getElementById("kisilerListesi");
+
+        const secimModali = document.getElementById("secimModali");
+        const modalKapat = document.getElementById("modalKapat");
+        const modalKisiAdi = document.getElementById("modalKisiAdi");
+        const modalKisiBio = document.getElementById("modalKisiBio");
+        const yaziLinki = document.getElementById("yaziLinki");
+        const resimLinki = document.getElementById("resimLinki");
+
+        let duzenlenenId = null;
+
+        // İlk açılışta örnek 3 kişiyi hafızaya kaydet; sonraki açılışlarda hafızadan oku
+        const hafizadaki = localStorage.getItem("kisiler");
+        let kisiler;
+
+        if (hafizadaki === null) {
+            kisiler = [
+                { id: 1, ad: "Esma", bio: "Kendi notlarımı, projelerimi ve fotoğraflarımı burada paylaşıyorum." },
+                { id: 2, ad: "Zeynep", bio: "Kitap okumayı, kahve içmeyi ve günlük düşüncelerimi yazmayı seviyorum." },
+                { id: 3, ad: "Can", bio: "Gezdiğim yerleri fotoğraflayıp anılarımı burada topluyorum." }
+            ];
+            localStorage.setItem("kisiler", JSON.stringify(kisiler));
+        } else {
+            kisiler = JSON.parse(hafizadaki);
+        }
+
+        function duzenlemeSifirla() {
+            duzenlenenId = null;
+            kisiFormu.reset();
+            kaydetBtn.textContent = "Kaydet";
+            iptalBtn.style.display = "none";
+        }
+
+        function kisileriCiz() {
+            kisilerListesi.innerHTML = "";
+
+            if (kisiler.length === 0) {
+                const bos = document.createElement("div");
+                bos.className = "bos-bilgi";
+                bos.textContent = "Henüz kendini paylaşan kimse yok. Yukarıdan ekleyebilirsin.";
+                kisilerListesi.appendChild(bos);
+                return;
+            }
+
+            kisiler.forEach(function(kisi) {
+                const kart = document.createElement("section");
+                kart.className = "content-box kisi-karti";
+                kart.dataset.id = kisi.id;
+
+                const h3 = document.createElement("h3");
+                h3.textContent = kisi.ad;
+
+                const p = document.createElement("p");
+                p.textContent = kisi.bio;
+
+                const butonlar = document.createElement("div");
+                butonlar.className = "kart-butonlar";
+
+                const duzenleBtn = document.createElement("button");
+                duzenleBtn.type = "button";
+                duzenleBtn.className = "sil-btn";
+                duzenleBtn.textContent = "Düzenle";
+                duzenleBtn.addEventListener("click", function() {
+                    duzenlenenId = kisi.id;
+                    kisiAdi.value = kisi.ad;
+                    kisiBio.value = kisi.bio;
+                    kaydetBtn.textContent = "Değişiklikleri Kaydet";
+                    iptalBtn.style.display = "inline-block";
+                    kisiFormu.scrollIntoView({ behavior: "smooth" });
+                    kisiAdi.focus();
+                });
+
+                const silBtn = document.createElement("button");
+                silBtn.type = "button";
+                silBtn.className = "sil-btn";
+                silBtn.textContent = "Sil";
+                silBtn.addEventListener("click", function() {
+                    kisiler = kisiler.filter(function(item) {
+                        return item.id !== kisi.id;
+                    });
+                    localStorage.setItem("kisiler", JSON.stringify(kisiler));
+
+                    if (duzenlenenId === kisi.id) {
+                        duzenlemeSifirla();
+                    }
+                    kisileriCiz();
+                });
+
+                butonlar.appendChild(duzenleBtn);
+                butonlar.appendChild(silBtn);
+
+                kart.appendChild(h3);
+                kart.appendChild(p);
+                kart.appendChild(butonlar);
+
+                kisilerListesi.appendChild(kart);
+            });
+        }
+
+        kisileriCiz();
+
+        // Kaydet / Güncelle işlemi
+        kisiFormu.addEventListener("submit", function(event) {
             event.preventDefault();
 
-            // Kutulardaki yazıları alıyoruz
-            const ad = document.getElementById("yazarAdi").value;
-            const baslik = document.getElementById("paylasimBaslik").value;
-            const metin = document.getElementById("paylasimMetni").value;
+            const ad = kisiAdi.value.trim();
+            const bio = kisiBio.value.trim();
+            if (!ad || !bio) {
+                return;
+            }
 
-            // Yeni bir <section class="content-box"> oluşturuyoruz
-            const yeniKutu = document.createElement("section");
-            yeniKutu.className = "content-box";
+            if (duzenlenenId !== null) {
+                const hedef = kisiler.find(function(item) {
+                    return item.id === duzenlenenId;
+                });
+                if (hedef) {
+                    hedef.ad = ad;
+                    hedef.bio = bio;
+                }
+                basariKutusu.textContent = "Bilgiler güncellendi ve kaydedildi!";
+            } else {
+                kisiler.unshift({
+                    id: Date.now(),
+                    ad: ad,
+                    bio: bio
+                });
+                basariKutusu.textContent = "Kaydedildi!";
+            }
 
-            // İçine başlık, metin ve paylaşan kişiyi yerleştiriyoruz
-            const h3 = document.createElement("h3");
-            h3.textContent = baslik;
+            localStorage.setItem("kisiler", JSON.stringify(kisiler));
+            kisileriCiz();
+            duzenlemeSifirla();
+            basariKutusu.style.display = "block";
+        });
 
-            const p = document.createElement("p");
-            p.textContent = metin;
+        iptalBtn.addEventListener("click", function() {
+            duzenlemeSifirla();
+        });
 
-            const small = document.createElement("small");
-            small.textContent = "Paylaşan: " + ad;
+        // Kişi kartına tıklanınca Yazılar / Resimler kutucuklarını aç
+        kisilerListesi.addEventListener("click", function(event) {
+            if (event.target.closest("button")) {
+                return;
+            }
 
-            yeniKutu.appendChild(h3);
-            yeniKutu.appendChild(p);
-            yeniKutu.appendChild(small);
+            const tiklananKart = event.target.closest(".kisi-karti");
+            if (!tiklananKart) {
+                return;
+            }
 
-            // Yeni kutuyu listenin en üstüne ekliyoruz
-            paylasimListesi.prepend(yeniKutu);
+            const id = Number(tiklananKart.dataset.id);
+            const kisi = kisiler.find(function(item) {
+                return item.id === id;
+            });
+            if (!kisi) {
+                return;
+            }
 
-            
-            paylasimFormu.reset();
+            modalKisiAdi.textContent = kisi.ad;
+            modalKisiBio.textContent = kisi.bio;
+            yaziLinki.href = "blog.html?kisi=" + encodeURIComponent(kisi.ad);
+            resimLinki.href = "resimler.html?kisi=" + encodeURIComponent(kisi.ad);
+            secimModali.style.display = "flex";
+        });
+
+        modalKapat.addEventListener("click", function() {
+            secimModali.style.display = "none";
+        });
+
+        secimModali.addEventListener("click", function(event) {
+            if (event.target === secimModali) {
+                secimModali.style.display = "none";
+            }
         });
     </script>
 

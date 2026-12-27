@@ -25,9 +25,14 @@
         <section class="content-box">
             <h2>Yeni Yazı Paneli</h2>
 
-            <div id="basari" class="success-message">Yazınız başarıyla kaydedildi!</div>
+            <div id="basari" class="success-message">Yazınız kaydedildi!</div>
 
-            <form id="yaziFormu"> 
+            <form id="yaziFormu">
+                <div class="form-group">
+                    <label for="yazarInput">Yazan Kişi:</label>
+                    <input type="text" id="yazarInput" placeholder="Örn: Esma" required>
+                </div>
+
                 <div class="form-group">
                     <label for="baslikInput">Yazı Başlığı:</label>
                     <input type="text" id="baslikInput" name="baslik" required>
@@ -38,91 +43,246 @@
                     <textarea id="icerikInput" name="icerik" rows="5" required></textarea>
                 </div>
 
-                <button type="submit">Yayınla</button>
+                <div class="form-butonlar">
+                    <button type="submit" id="kaydetBtn">Kaydet</button>
+                    <button type="button" id="iptalBtn" class="sil-btn" style="display: none;">İptal</button>
+                </div>
             </form>
         </section>
 
-        <!-- 3 Sütunlu Yazılar Alanı -->
-        <div id="yazilarListesi" class="yazilar-grid">
-            <section class="content-box">
-                <h3>Web Geliştirme Günlüğü</h3>
-                <p>HTML ve CSS ile kendi blog sitemi sıfırdan kodluyorum. Her gün yeni bir özellik eklemek çok keyifli. Kutulara tıklandığında açılan okuma penceresini de projeye ekledim.</p>
-            </section>
-
-            <section class="content-box">
-                <h3>Kampüste Bir Gün</h3>
-                <p>Bugün derslerden sonra arkadaşlarla kütüphanede proje üzerine çalıştık ve bol bol kahve içtik. Akşama doğru kampüs manzarası eşliğinde notlarımızı toparladık.</p>
-            </section>
-
-            <section class="content-box">
-                <h3>Kitap Önerisi</h3>
-                <p>Son okuduğum romanın kurgusu beni çok etkiledi. Karakterlerin gelişimi ve olay örgüsü gerçekten sürükleyiciydi. Hafta sonu sakin kafayla okumak için harika bir seçim.</p>
-            </section>
+        <!-- Kişi filtresi aktifse görünür -->
+        <div id="filtreKutusu" class="filtre-bilgi" style="display: none;">
+            <span id="filtreMetni"></span>
+            <a href="blog.html">Tümünü Göster</a>
         </div>
+
+        <div id="yazilarListesi" class="yazilar-grid"></div>
     </main>
 
-    <!-- Tıklanınca Açılacak Okuma Penceresi -->
+    <!-- Okuma Penceresi -->
     <div id="okumaModali" class="modal">
         <div class="modal-icerik">
             <span id="modalKapat" class="kapat-btn">&times;</span>
             <h2 id="modalBaslik"></h2>
+            <p id="modalYazar" class="kart-yazar"></p>
             <p id="modalMetin"></p>
         </div>
     </div>
 
     <script>
         const form = document.getElementById("yaziFormu");
+        const yazarInput = document.getElementById("yazarInput");
+        const baslikInput = document.getElementById("baslikInput");
+        const icerikInput = document.getElementById("icerikInput");
+        const kaydetBtn = document.getElementById("kaydetBtn");
+        const iptalBtn = document.getElementById("iptalBtn");
         const basariKutusu = document.getElementById("basari");
         const yazilarListesi = document.getElementById("yazilarListesi");
+        const filtreKutusu = document.getElementById("filtreKutusu");
+        const filtreMetni = document.getElementById("filtreMetni");
 
-        // Okuma penceresi elemanları
         const okumaModali = document.getElementById("okumaModali");
         const modalBaslik = document.getElementById("modalBaslik");
+        const modalYazar = document.getElementById("modalYazar");
         const modalMetin = document.getElementById("modalMetin");
         const modalKapat = document.getElementById("modalKapat");
 
-        // 1. Yeni yazı ekleme
+        const params = new URLSearchParams(window.location.search);
+        const seciliKisi = params.get("kisi");
+        let duzenlenenId = null;
+
+        if (seciliKisi) {
+            filtreKutusu.style.display = "flex";
+            filtreMetni.textContent = seciliKisi + " kişisinin yazıları gösteriliyor.";
+            yazarInput.value = seciliKisi;
+        }
+
+        const hafizadaki = localStorage.getItem("yazilarim");
+        let yazilar;
+
+        if (hafizadaki === null) {
+            yazilar = [
+                {
+                    id: 1,
+                    yazar: "Esma",
+                    baslik: "Web Geliştirme Günlüğü",
+                    icerik: "HTML ve CSS ile kendi blog sitemi sıfırdan kodluyorum. Her gün yeni bir özellik eklemek çok keyifli."
+                },
+                {
+                    id: 2,
+                    yazar: "Zeynep",
+                    baslik: "Kitap Önerisi",
+                    icerik: "Son okuduğum romanın kurgusu beni çok etkiledi. Hafta sonu sakin kafayla okumak için harika bir seçim."
+                },
+                {
+                    id: 3,
+                    yazar: "Can",
+                    baslik: "Kampüste Bir Gün",
+                    icerik: "Bugün derslerden sonra arkadaşlarla kütüphanede çalıştık ve bol bol kahve içtik."
+                }
+            ];
+            localStorage.setItem("yazilarim", JSON.stringify(yazilar));
+        } else {
+            yazilar = JSON.parse(hafizadaki);
+        }
+
+        function duzenlemeSifirla() {
+            duzenlenenId = null;
+            form.reset();
+            if (seciliKisi) {
+                yazarInput.value = seciliKisi;
+            }
+            kaydetBtn.textContent = "Kaydet";
+            iptalBtn.style.display = "none";
+        }
+
+        function yazilariCiz() {
+            yazilarListesi.innerHTML = "";
+
+            const gosterilecekler = seciliKisi
+                ? yazilar.filter(function(item) { return item.yazar === seciliKisi; })
+                : yazilar;
+
+            if (gosterilecekler.length === 0) {
+                const bos = document.createElement("div");
+                bos.className = "bos-bilgi";
+                bos.textContent = seciliKisi
+                    ? seciliKisi + " için henüz yazı eklenmemiş."
+                    : "Henüz yazı yok.";
+                yazilarListesi.appendChild(bos);
+                return;
+            }
+
+            gosterilecekler.forEach(function(yazi) {
+                const kart = document.createElement("section");
+                kart.className = "content-box";
+                kart.dataset.id = yazi.id;
+
+                const h3 = document.createElement("h3");
+                h3.textContent = yazi.baslik;
+
+                const yazarBilgi = document.createElement("small");
+                yazarBilgi.className = "kart-yazar";
+                yazarBilgi.textContent = "Yazan: " + yazi.yazar;
+
+                const p = document.createElement("p");
+                p.textContent = yazi.icerik;
+
+                const butonlar = document.createElement("div");
+                butonlar.className = "kart-butonlar";
+
+                const duzenleBtn = document.createElement("button");
+                duzenleBtn.type = "button";
+                duzenleBtn.className = "sil-btn";
+                duzenleBtn.textContent = "Düzenle";
+                duzenleBtn.addEventListener("click", function() {
+                    duzenlenenId = yazi.id;
+                    yazarInput.value = yazi.yazar;
+                    baslikInput.value = yazi.baslik;
+                    icerikInput.value = yazi.icerik;
+                    kaydetBtn.textContent = "Değişiklikleri Kaydet";
+                    iptalBtn.style.display = "inline-block";
+                    form.scrollIntoView({ behavior: "smooth" });
+                });
+
+                const silBtn = document.createElement("button");
+                silBtn.type = "button";
+                silBtn.className = "sil-btn";
+                silBtn.textContent = "Sil";
+                silBtn.addEventListener("click", function() {
+                    yazilar = yazilar.filter(function(item) {
+                        return item.id !== yazi.id;
+                    });
+                    localStorage.setItem("yazilarim", JSON.stringify(yazilar));
+
+                    if (duzenlenenId === yazi.id) {
+                        duzenlemeSifirla();
+                    }
+                    yazilariCiz();
+                });
+
+                butonlar.appendChild(duzenleBtn);
+                butonlar.appendChild(silBtn);
+
+                kart.appendChild(h3);
+                kart.appendChild(yazarBilgi);
+                kart.appendChild(p);
+                kart.appendChild(butonlar);
+
+                yazilarListesi.appendChild(kart);
+            });
+        }
+
+        yazilariCiz();
+
         form.addEventListener("submit", function(event) {
             event.preventDefault();
 
-            const baslik = document.getElementById("baslikInput").value;
-            const icerik = document.getElementById("icerikInput").value;
-
-            const yeniYazi = document.createElement("section");
-            yeniYazi.className = "content-box";
-
-            const h3 = document.createElement("h3");
-            h3.textContent = baslik;
-
-            const p = document.createElement("p");
-            p.textContent = icerik;
-
-            yeniYazi.appendChild(h3);
-            yeniYazi.appendChild(p);
-
-            yazilarListesi.prepend(yeniYazi);
-
-            basariKutusu.style.display = "block";
-            form.reset();
-        });
-
-        // 2. Herhangi bir yazı kutusuna tıklanınca pencereyi açma
-        yazilarListesi.addEventListener("click", function(event) {
-            const tiklananKutu = event.target.closest(".content-box");
-
-            if (tiklananKutu) {
-                modalBaslik.textContent = tiklananKutu.querySelector("h3").textContent;
-                modalMetin.textContent = tiklananKutu.querySelector("p").textContent;
-                okumaModali.style.display = "flex";
+            const yazar = yazarInput.value.trim();
+            const baslik = baslikInput.value.trim();
+            const icerik = icerikInput.value.trim();
+            if (!yazar || !baslik || !icerik) {
+                return;
             }
+
+            if (duzenlenenId !== null) {
+                const hedef = yazilar.find(function(item) {
+                    return item.id === duzenlenenId;
+                });
+                if (hedef) {
+                    hedef.yazar = yazar;
+                    hedef.baslik = baslik;
+                    hedef.icerik = icerik;
+                }
+                basariKutusu.textContent = "Yazı güncellendi ve kaydedildi!";
+            } else {
+                yazilar.unshift({
+                    id: Date.now(),
+                    yazar: yazar,
+                    baslik: baslik,
+                    icerik: icerik
+                });
+                basariKutusu.textContent = "Yazınız kaydedildi!";
+            }
+
+            localStorage.setItem("yazilarim", JSON.stringify(yazilar));
+            yazilariCiz();
+            duzenlemeSifirla();
+            basariKutusu.style.display = "block";
         });
 
-        // 3. Çarpı (×) işaretine basınca kapatma
+        iptalBtn.addEventListener("click", function() {
+            duzenlemeSifirla();
+        });
+
+        yazilarListesi.addEventListener("click", function(event) {
+            if (event.target.closest("button")) {
+                return;
+            }
+
+            const tiklananKutu = event.target.closest(".content-box");
+            if (!tiklananKutu) {
+                return;
+            }
+
+            const id = Number(tiklananKutu.dataset.id);
+            const yazi = yazilar.find(function(item) {
+                return item.id === id;
+            });
+            if (!yazi) {
+                return;
+            }
+
+            modalBaslik.textContent = yazi.baslik;
+            modalYazar.textContent = "Yazan: " + yazi.yazar;
+            modalMetin.textContent = yazi.icerik;
+            okumaModali.style.display = "flex";
+        });
+
         modalKapat.addEventListener("click", function() {
             okumaModali.style.display = "none";
         });
 
-        // 4. Pencerenin dışındaki koyu alana tıklayınca kapatma
         okumaModali.addEventListener("click", function(event) {
             if (event.target === okumaModali) {
                 okumaModali.style.display = "none";
